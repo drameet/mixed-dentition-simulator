@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Mixed dentition simulator</title>
+<title>Development of dentition simulator</title>
 <meta name="claude:search" content="Interactive orthodontics teaching simulator of the developing dentition, from gum pads at birth to the permanent teeth. Sliders show primary eruption, deep bite correction, terminal planes, early and late mesial shift, leeway space, incisor liability and the ugly duckling stage, followed by quizzes on normal findings, self-correcting anomalies and leave-or-treat cases. Large drawn teeth on a deep maroon stage. Also: molar shift simulator, development of occlusion.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap">
@@ -48,7 +48,7 @@ footer.brand .in{padding-block:18px}footer p{flex-basis:100%;order:3;font-weight
 @media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.age{gap:10px}.age output{min-width:0;flex:none;width:5em;font-size:21px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px 3px 8px}nav button{padding:8px 11px;font-size:15px}}
 </style></head><body>
 <div class="brand"><div class="in"><span>@drameet</span><b>DENMED AI</b></div></div>
-<header class="top"><div class="in"><h1>Mixed dentition simulator</h1><nav id="nav"></nav></div></header>
+<header class="top"><div class="in"><h1>Development of dentition simulator</h1><nav id="nav"></nav></div></header>
 <div class="stage" id="stage"><div class="in"><svg id="svg" role="img" aria-label="Drawing of the teeth at the selected age"></svg></div></div>
 <main class="in panel">
 
@@ -84,7 +84,7 @@ footer.brand .in{padding-block:18px}footer p{flex-basis:100%;order:3;font-weight
  <div class="row" id="jumps"></div>
  <div class="cols"><div class="sets">
   <div aria-live="polite"><h2 id="evT"></h2><p id="evP"></p></div>
-  <div><b>Main factor at work</b><div class="row" id="factor"></div></div>
+  <div><b>Main factor at work</b><div class="row" id="factor"></div><p id="facP"></p></div>
   <div><b>Primary arch</b><div class="row" id="arch"></div></div>
   <div><b>Terminal plane at age 5</b><div class="row" id="plane"></div></div>
   <label><b>Extra forward growth of the mandible by 13: <span id="gOut"></span> mm</b><input type="range" id="grow" min="0" max="3" step="0.5"></label>
@@ -155,7 +155,7 @@ function drawMolars(){
  const put=(n,type,w,x,up,er,shed,h=6.5)=>{
   const prim=/[A-E]/.test(n);let e=1,op=1,r=prim?7:9;
   if(prim){op=1-ph(t,shed-.15,shed+.1);r*=1-.9*cl((t-shed+3)/3);if(op<=0)return}
-  else{e=ph(t,er-.1,er+.65);r*=.25+.75*cl((t-er+3)/4);op=.5+.5*e}
+  else{e=ph(t,er-.1,er+.65);r*=.25+.75*cl((t-er+3)/4);op=n=='6'?.85+.15*e:.5+.5*e}
   const d=(1-e)*11,edge=type=='I'?1.8:.9;
   (e<.5?un:out).push(tooth({n,type,w,h,r,x,y:up?edge-d:d,up,prim,op,six:n=='6'}));
  };
@@ -197,7 +197,7 @@ function textMolars(){
  :['Permanent dentition','The second molars erupt. Compare each first molar with its dashed starting position.'];
  if($('evT').textContent!=ev[0]||$('evP').textContent!=ev[1]){$('evT').textContent=ev[0];$('evP').textContent=ev[1]}
  const pre=t<6;
- $('rel').textContent=pre?{flush:'Flush terminal plane',mesial1:'Mesial step, 1 mm',mesial:'Mesial step, 2 mm',distal:'Distal step'}[S.plane]:s<=-2.45?'Class II':s<-1.25?'Between Class II and end-on':s<1.5?'End-on':s<2.95?'Between end-on and Class I':s<=5.55?'Class I':'Class III';
+ $('rel').textContent=pre?{flush:'Flush terminal plane',mesial1:'Mesial step, 1 mm',mesial:'Mesial step, 2 mm',distal:'Distal step'}[S.plane]:s<=-2.45?'Class II':s<-1.25?'Between Class II and end-on':s<1.5?'End-on':s<2.95?'Between end-on and Class I':s<4.45?'Class I':s<=5.55?'Class I, leaning towards Class III':'Class III';
  $('relP').textContent=Math.abs(s)<.05?'Upper and lower molars are level.':`The lower molar is ${f(s)} mm ${s>0?'ahead of':'behind'} the level position.`;
  $('relN').textContent=t<12.1?'':'In the Iowa study, '+OUT[S.plane];
  const parts=[['k1','Primate space, early shift',m.early,'#e58a8f'],['k2','Leeway space, lower minus upper',m.ll-m.lu,'#f3d38a'],['k3','Mandibular growth',m.g,'#35c4ba']];
@@ -249,7 +249,7 @@ function drawDuck(){
  const ev=t<10?['Canines press on the lateral roots','The unerupted canines crowd the roots of the lateral incisors towards the midline, so the crowns flare outwards and a diastema appears.']:t<12.2?['Canines descend','As the canines move down, pressure passes from the roots towards the crowns. The incisors upright and the gap narrows.']:['Canines in place','The incisors are upright and the diastema has closed without treatment.'];
  $('dT').textContent=ev[0];$('dP').textContent=ev[1];
  $('gapNow').textContent=g<.1?'Diastema closed':`${f(g)} mm diastema`;
- $('gapP').textContent=g<.1?'The ugly duckling stage has corrected itself.':'A normal stage. Observe while the canines erupt.';
+ $('gapP').textContent=g<.1?'The ugly duckling stage has corrected itself.':'A normal stage. Keep checking the canines as they erupt, because this stage carries a higher chance of canine impaction.';
 }
 
 const OUT={flush:'56% of flush sides became Class I and 44% became Class II.',distal:'sides that began with a distal step became Class II. With good forward growth of the mandible, a distal step may improve to end-on.',mesial1:'a mesial step made Class I more likely and Class II less likely.',mesial:'a mesial step made Class I more likely and Class II less likely.'};
@@ -274,7 +274,7 @@ function drawBirth(){
  $('mOut').textContent=m<24?Math.round(m)+' months':(m/12).toFixed(1)+' years';
  const ev=m<6.8?['Gum pads','There is no precise bite. The lower jaw sits back and the front stays open, which is normal at this age.']:m<14?['Incisors erupt','The erupting incisors close the front open bite. Solid food helps the infantile swallow mature.']:m<18?['First molars erupt','The first primary molars meet and give the first back tooth contact. They erupt before the canines.']:m<26?['Canines erupt','The canines fill the place left between the incisors and first molars. Primate spaces remain beside them.']:m<30?['Second molars erupt','Their distal surfaces will form the terminal plane.']:['Primary dentition complete','All 20 teeth are in occlusion. Little changes from here until about 5 years.'];
  if($('mT').textContent!=ev[0]){$('mT').textContent=ev[0];$('mP').textContent=ev[1]}
- $('mN').textContent=`${n} of 20 teeth`;$('mR').textContent=ret>.2?`The mandible still sits back by ${f(ret)} mm in this model, and catches up by forward growth.`:'Forward growth has corrected the retrognathic mandible.';
+ $('mN').textContent=`${n} of 20 teeth`;$('mR').textContent=ret>.2?`The mandible still sits back by ${f(ret)} mm in this model, and catches up by forward growth.`:'The jaw relation has improved. The mandible keeps catching up gradually for years.';
 }
 function guess(l){
  const nx=ORDER.find(k=>S.mon<doneAt(k)-.05);
@@ -287,7 +287,7 @@ function guess(l){
 /* ---- deep bite, cut through the midline, front on the left ---- */
 function drawBite(){
  const {b1,b2,b3}=S,ob=5-b1-b2-b3,a=b2/2,yU=-a,base=b1+b3,xL=3.3-b1*.7,yL=-5+base+a,g=.8+base,yc=(g-6)/2,e=b3/1.5,fs=innerWidth<700?2.4:1.7;
- const six=(up)=>tooth({n:'6',type:'M',w:up?10:11,h:6.5,r:7,x:up?21:19.5,y:up?yc+.4-(1-e)*8:yc+(1-e)*8,up,six:1,op:.55+.45*e});
+ const six=(up)=>tooth({n:'6',type:'M',w:up?10:11,h:6.5,r:7,x:up?21:19.5,y:up?yc+.4-(1-e)*8:yc+(1-e)*8,up,six:1,op:.85+.15*e});
  $('svg').setAttribute('viewBox','-19 -20 56 38');
  $('svg').innerHTML=`<path d="M200,-24V-6H3.4Q1,-5 -.8,-6.4Q-4,-10 -3,-24Z" fill="#c9626d"/><path d="M200,24V${g}H${xL+3.2}Q${xL+1},${g-.9} ${xL-.3},${g+.2}Q${xL-3.5},${g+5} ${xL-1.5},24Z" fill="#c9626d"/>`
  +`<g transform="translate(${xL},${base-5})" stroke-width=".25"><path d="M.1,5.2Q.2,12 1.6,17Q3,12 3,5.2Z" fill="#e9c9a4"/><path d="M0,${a}Q-.7,3 -.1,5.6Q1.4,6.3 3.1,5.6Q2.2,2.6 1,${a}Z" fill="#fff" stroke="#4a1020"/><text x="1.35" y="4.6" text-anchor="middle" font-size="2" fill="#2b0d15">A</text></g>`
@@ -314,9 +314,9 @@ function drawPlanes(){
 
 /* ---- self-correcting timeline: name, start, end, options (first is right), note ---- */
 const match=[
- ['Retrognathic mandible at birth',0,2.5,['Extraction of primary teeth','Differential forward growth of the mandible','Leeway space'],1,'The lower jaw grows forward more than the upper in early life.'],
+ ['Retrognathic mandible at birth',0,6,['Extraction of primary teeth','Differential forward growth of the mandible','Leeway space'],1,'The mandible catches up gradually. Its growth continues beyond the end of this bar.'],
  ['Anterior open bite of the gum pads',0,1,['Eruption of the primary incisors','Late mesial shift','Attrition'],0,'The bite closes at the front as the incisors erupt.'],
- ['Infantile swallowing pattern',0,2,['Loss of the second primary molars','Intercanine growth','Introduction of solid food'],2,'The swallow matures as chewing begins.'],
+ ['Infantile swallowing pattern',0,1,['Loss of the second primary molars','Intercanine growth','Introduction of solid food'],2,'The infantile swallow normally goes in the first year. Most children do not have a full adult swallow until about age 6.'],
  ['Anterior deep bite',3,7,['Mandibular growth, attrition and permanent molar eruption','Eruption of the canines','Closure of the primate spaces'],0,'Try the Deep bite tab to see all three at work.'],
  ['Flush terminal plane and end-on molars',5.5,12.5,['Tongue pressure','Early and late mesial shifts','Eruption of the primary incisors'],1,'The early shift uses the primate space, and the late shift uses the leeway space.'],
  ['Lower incisor crowding',7,10,['Late mesial shift','Attrition','Intercanine growth, tongue pressure and labial movement'],2,'The arch gains room as the incisors settle labially.'],
@@ -349,7 +349,7 @@ const cases=[
  ['Age 9, one upper incisor in crossbite','The lower incisor opposite it is mobile, with gingival recession.',1,'Anterior crossbite does not correct itself reliably and is already causing damage. Correct it early if there is space.'],
  ['Age 11, one upper canine cannot be felt','The canine on the other side has erupted.',1,'Asymmetry suggests an ectopic or impacted canine. Palpate again and take radiographs to locate it.']];
 
-const FAC={minimal:['Minimal growth','closed',0],shift:['Shift of teeth','spaced',0],growth:['Forward growth of mandible','closed',3]};
+const FAC={minimal:['Minimal growth','closed',0,'Closed arch and no extra growth, so only the late shift into the leeway space acts.'],shift:['Shift of teeth','spaced',0,'Spaced arch and no extra growth, so the early and late shifts act together.'],growth:['Forward growth of mandible','closed',3,'Closed arch, so there is no early shift. Growth adds to the late shift, and its effect is easier to see.']};
 const jumps=[[5,'Primary'],[6.6,'Early shift'],[8.6,'Incisors in'],[9.5,'Stable phase'],[11.6,'Late shift'],[13,'Permanent']];
 $('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}">${v}</button>`).join('');
 $('next').innerHTML=['A','B','C','D','E'].map(l=>`<button data-next="${l}">${l}</button>`).join('');
@@ -364,6 +364,7 @@ function render(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==S.tab));
  document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.set]==b.dataset.v));
  document.querySelectorAll('[data-fac]').forEach(b=>{const v=FAC[b.dataset.fac];b.setAttribute('aria-pressed',S.arch==v[1]&&S.grow==v[2])});
+ $('facP').textContent=(Object.values(FAC).find(v=>S.arch==v[1]&&S.grow==v[2])||[,,,'Your own mix of arch type and growth. Choose a factor to see it act.'])[3];
  for(const i in ranges)if(+$(i).value!=S[i])$(i).value=S[i];
  $('play').textContent=$('dplay').textContent=$('mplay').textContent=timer?'Pause':'Play';
  if(S.tab=='molars'){drawMolars();textMolars()}else if(S.tab=='incisors')drawInc();else if(S.tab=='duckling')drawDuck();else if(S.tab=='birth')drawBirth();else if(S.tab=='bite')drawBite();else if(S.tab=='planes')drawPlanes();else if(S.tab=='match')drawMatch();else if(S.tab=='normal')quiz('normal',normal,['Normal','Needs attention']);else quiz('cases',cases,['Leave and review','Treat or investigate']);
@@ -377,7 +378,7 @@ function play(key,lo,hi,rate=.55){
 }
 $('play').onclick=()=>play('age',5,13);$('dplay').onclick=()=>play('dage',8,13);$('mplay').onclick=()=>{$('nextP').textContent='';play('mon',0,36,3)};
 $('later').onclick=()=>{S.later=!S.later;render()};
-$('run').onclick=()=>{stop();S.plane=S.pop;S.age=5;S.hide=true;go('molars');play('age',5,13)};
+$('run').onclick=()=>{stop();S.plane=S.pop;[S.arch,S.grow]={distal:['closed',0],flush:['spaced',1],mesial1:['spaced',0],mesial:['closed',0]}[S.pop];S.age=5;S.hide=true;go('molars');play('age',5,13)};
 $('svg').addEventListener('click',e=>{const g=e.target.closest('[data-pop]');if(g){S.pop=g.dataset.pop;S.later=false;render()}});
 const go=t=>{S.tab=t;try{history.replaceState(null,'','#'+t)}catch{}render();showTab()};
 const showTab=()=>{const n=$('nav'),b=n.querySelector('[aria-pressed=true]');n.scrollLeft=b.offsetLeft-n.offsetLeft-60};
