@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mixed dentition simulator</title>
+<meta name="claude:search" content="Interactive orthodontics teaching simulator of the mixed dentition. Move an age slider from 5 to 13 to watch the early and late mesial shift, primate and leeway space, and the molar relation change; balance incisor liability; close an ugly duckling diastema; then judge leave-or-treat cases. Large drawn teeth on a deep maroon stage. Also: molar shift simulator, development of occlusion, leeway space model.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0a10);--ink:light-dark(#2b0d15,#fbeaec);--soft:light-dark(#fbe6e6,#3a1520);--line:light-dark(#c98f96,#7d4450);--acc:light-dark(#00766f,#3fd6cb);--on:light-dark(#fff,#08211f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(24px,3.4vw,36px)}h2{font-size:clamp(21px,2.4vw,28px)}
+p{margin:6px 0 0;max-width:68ch}
+.top,.stage{background:#4a1020;color:#fff}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.top .in{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between;padding-block:14px 8px}
+button{font:600 16px/1.2 "Red Hat Text",system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true],button.go{background:var(--acc);border-color:var(--acc);color:var(--on)}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{border-color:#a3606d;color:#fff}
+nav button[aria-pressed=true]{background:#fff;color:#4a1020;border-color:#fff}
+:focus-visible{outline:3px solid #35c4ba;outline-offset:2px}
+.stage{overflow:hidden}.stage svg{overflow:visible;display:block;width:100%;height:auto;max-height:54vh}
+.stage text{font-family:"Red Hat Text",system-ui,sans-serif;font-weight:600}
+.panel{padding-block:16px 36px}
+.age{display:flex;gap:14px;align-items:center}.age button{flex:none;min-width:76px}
+.age output{font-size:clamp(24px,3vw,34px);min-width:4.6em}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);cursor:pointer;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px;margin-top:14px}
+.sets{display:grid;gap:12px;align-content:start}
+.sets b{display:block}
+.read{background:var(--soft);padding:16px 18px;border-radius:10px;align-self:start}
+.read .big{font-size:clamp(26px,3.4vw,40px)}
+.bar{display:flex;height:38px;background:light-dark(#fff,#1d0a10);margin-block:12px 6px;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;font:600 14px/38px "Red Hat Text",sans-serif;text-align:center;overflow:hidden;white-space:nowrap}
+.k1{background:#e58a8f;color:#2b0d15}.k2{background:#f3d38a;color:#2b0d15}.k3{background:#35c4ba;color:#08211f}
+.key{display:grid;gap:4px;font-size:16px}.key span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:8px;background:var(--c);vertical-align:-1px}
+.case{padding-block:20px;border-bottom:1px solid var(--line)}
+.case .ans{font-weight:600;color:var(--acc)}
+.note{font-size:14px;margin-top:22px}
+.brand{background:#4a1020;color:#fff;font:600 16px/1.4 Inter,"Red Hat Text",system-ui,sans-serif}
+.brand .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;padding-block:10px 0}
+.brand b{font-weight:600;color:#8fe3d0}.brand a{color:#fff;text-decoration:none}
+footer.brand .in{padding-block:18px}footer p{flex-basis:100%;order:3;font-weight:400;font-size:14px;margin:4px 0 0}
+[hidden]{display:none!important}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}.age{gap:10px}.age output{min-width:0;flex:none;width:5em;font-size:21px}nav button{padding:8px 11px;font-size:15px}}
+</style></head><body>
+<div class="brand"><div class="in"><span>@drameet</span><b>DENMED AI</b></div></div>
+<header class="top"><div class="in"><h1>Mixed dentition simulator</h1><nav id="nav"></nav></div></header>
+<div class="stage" id="stage"><div class="in"><svg id="svg" role="img" aria-label="Drawing of the teeth at the selected age"></svg></div></div>
+<main class="in panel">
+
+<section id="s-molars">
+ <div class="age"><output class="big" id="ageOut"></output><input type="range" id="age" min="5" max="13" step="0.05" aria-label="Age in years"><button class="go" id="play">Play</button></div>
+ <div class="row" id="jumps"></div>
+ <div class="cols"><div class="sets">
+  <div aria-live="polite"><h2 id="evT"></h2><p id="evP"></p></div>
+  <div><b>Primary arch</b><div class="row" id="arch"></div></div>
+  <div><b>Terminal plane at age 5</b><div class="row" id="plane"></div></div>
+  <label><b>Extra forward growth of the mandible by 13: <span id="gOut"></span> mm</b><input type="range" id="grow" min="0" max="3" step="0.5"></label>
+ </div>
+ <div class="read"><button id="hide"></button><div id="ans" style="margin-top:12px"><div class="big" id="rel"></div><p id="relP"></p>
+  <div class="bar" id="mbar" aria-hidden="true"></div><div class="key" id="mkey"></div></div></div></div>
+</section>
+
+<section id="s-incisors" hidden>
+ <h2>Can the arch pay for bigger incisors?</h2>
+ <p>Permanent incisors need more room than primary incisors leave. Move the three sliders until the crowding clears.</p>
+ <div class="row" id="jaw"></div>
+ <div class="cols"><div class="sets">
+  <label><b>Intercanine arch growth: <span id="p1o"></span> mm</b><input type="range" id="p1" min="0" max="4" step="0.5"></label>
+  <label><b>Spacing between primary teeth: <span id="p2o"></span> mm</b><input type="range" id="p2" min="0" max="3" step="0.5"></label>
+  <label><b>More labial eruption: <span id="p3o"></span> mm</b><input type="range" id="p3" min="0" max="2" step="0.5"></label>
+ </div><div class="read" aria-live="polite"><div class="big" id="lib"></div><p id="libP"></p><div class="bar" id="lbar" aria-hidden="true"></div><p id="need"></p></div></div>
+</section>
+
+<section id="s-duckling" hidden>
+ <div class="age"><output class="big" id="dOut"></output><input type="range" id="dage" min="8" max="13" step="0.05" aria-label="Age in years"><button class="go" id="dplay">Play</button></div>
+ <div class="cols"><div class="sets"><div aria-live="polite"><h2 id="dT"></h2><p id="dP"></p></div>
+ <label><b>Diastema at age 8: <span id="gapO"></span> mm</b><input type="range" id="gap" min="1" max="4" step="0.5"></label></div>
+ <div class="read"><div class="big" id="gapNow"></div><p id="gapP"></p></div></div>
+</section>
+
+<section id="s-cases" hidden><h2>Leave it or treat it?</h2><p>Vote as a class, then choose an answer to see the reasoning.</p><div id="cases"></div></section>
+
+<p class="note">Teaching model. Leeway space is set at 1.5 mm (upper) and 2.5 mm (lower) per side. Tooth sizes, ages, primate space and growth are approximate, and individual children vary.</p>
+</main>
+<footer class="brand"><div class="in"><a href="mailto:drameetr@gmail.com">drameetr@gmail.com</a><a href="tel:+919449178397">+91 94491 78397</a><p>© 2026 Dr. Ameet Revankar, DENMED AI. For teaching use only.</p></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ph=(t,a,b)=>{const x=cl((t-a)/(b-a));return x*x*(3-2*x)};
+const S={tab:'molars',age:5,arch:'spaced',plane:'flush',grow:1,hide:false,jaw:'lower',p1:0,p2:0,p3:0,dage:8,gap:2,cases:{}};
+const tabs={molars:'Molar shifts',incisors:'Incisor liability',duckling:'Ugly duckling',cases:'Leave or treat'};
+const f=x=>String(Math.abs(Math.round(x*10)/10));
+let timer=0;
+
+/* tooth in local mm: biting edge at y=0, root towards +y */
+function shape(type,w,h,r){
+ const c={M:`M${.05*w},${h*.45} Q0,.2 ${.2*w},0 Q${.36*w},-.1 ${.5*w},1.3 Q${.64*w},-.1 ${.8*w},0 Q${w},.2 ${.95*w},${h*.45}`,
+  P:`M${.04*w},${h*.5} Q${.06*w},1.6 ${.5*w},-.2 Q${.94*w},1.6 ${.96*w},${h*.5}`,
+  I:`M${.04*w},${h*.5} Q0,.1 ${.12*w},0 L${.88*w},0 Q${w},.1 ${.96*w},${h*.5}`}[type];
+ const crown=c+` Q${.94*w},${h*.85} ${.86*w},${h} Q${.5*w},${h+.9} ${.14*w},${h} Q${.06*w},${h*.85} ${(type=='M'?.05:.04)*w},${h*(type=='M'?.45:.5)}Z`;
+ const one=(a,b,m)=>`M${a*w},${h-.3} Q${a*w},${h+r*.6} ${m*w},${h+r} Q${b*w},${h+r*.6} ${b*w},${h-.3}Z`;
+ return {crown,root:r<.4?'':type=='M'?one(.14,.5,.24)+one(.5,.86,.78):one(.2,.8,.52)};
+}
+function tooth(o){ // x = left edge, y = biting edge, up = upper jaw
+ const s=shape(o.type,o.w,o.h,o.r),k=o.up?-1:1;
+ const fill=o.six?'#7fe3da':o.prim?'#ffffff':'#f6dfa6';
+ return `<g opacity="${o.op??1}" transform="translate(${o.x},${o.y})${o.rot?` rotate(${o.rot} ${o.w/2} 0)`:''}"><g transform="scale(1,${k})"><path d="${s.root}" fill="#e9c9a4"/><path d="${s.crown}" fill="${fill}" stroke="#4a1020" stroke-width=".3"/></g><text x="${o.w/2}" y="${k*o.h*.58+1}" text-anchor="middle" font-size="${o.w<4?2.2:3}" fill="#2b0d15">${o.n}</text></g>`;
+}
+
+/* ---- molar model, one side, front of the mouth on the left ---- */
+const START={flush:0,mesial:2,distal:-4};
+function model(t){
+ const sp=S.arch=='spaced',early=sp?1.5*ph(t,6.2,7):0,lu=1.5*ph(t,11,12),ll=2.5*ph(t,11.1,12.1);
+ const g=S.grow*cl((t-6)/7),off=START[S.plane]+g;
+ return {sp,early,lu,ll,g,off,u6:33.3-lu,l6:33.3-early-ll-off,step:START[S.plane]+early+(ll-lu)+g};
+}
+function drawMolars(){
+ const t=S.age,m=model(t),out=[],un=[];
+ const put=(n,type,w,x,up,er,shed,h=6.5)=>{
+  const prim=/[A-E]/.test(n);let e=1,op=1,r=prim?7:9;
+  if(prim){op=1-ph(t,shed-.15,shed+.1);r*=1-.9*cl((t-shed+3)/3);if(op<=0)return}
+  else{e=ph(t,er-.1,er+.65);r*=.25+.75*cl((t-er+3)/4);op=.5+.5*e}
+  const d=(1-e)*11,edge=type=='I'?1.8:.9;
+  (e<.5?un:out).push(tooth({n,type,w,h,r,x,y:up?edge-d:d,up,prim,op,six:n=='6'}));
+ };
+ const o=m.off,lc=m.sp?8:9.5,la=lc-.1-o,ug=m.sp?1.7*(1-ph(t,7.2,8.6)):0;
+ // lower first, so upper buccal cusps overlap in front
+ put('A','I',2.6,la-5.8,0,0,6.2,5);put('B','I',3,la-3.1,0,0,7.2,5);
+ put('1','I',2.2,la-4.8,0,6.3,0,7);put('2','I',2.5,la-2.6,0,7.3,0,7);
+ put('C','P',5.9,lc-o,0,0,9.8,6);
+ const dx=(m.sp?15.4:15.4)-m.early-o;
+ put('D','M',7.9,dx,0,0,10,5.5);put('E','M',10,dx+7.9,0,0,10.9,5.5);
+ put('3','P',6.9,lc-o,0,9.8,0,7.5);
+ put('4','P',7.1,lc+6.9-o,0,10.2,0);put('5','P',7.3,lc+14-o,0,11,0);
+ put('6','M',11,m.l6,0,5.7,0);put('7','M',10.5,m.l6+11,0,11.9,0);
+ const lowOut=out.splice(0),lowUn=un.splice(0),ua=10-ug;
+ put('A','I',3.6,ua-6.8,1,0,6.9,5);put('B','I',3.1,ua-3.2,1,0,7.8,5);
+ put('1','I',5,ua-9.5,1,7,0,8);put('2','I',4.4,ua-4.5,1,7.9,0,7.5);
+ put('C','P',7,10,1,0,11.1,6);put('D','M',7.3,17,1,0,9.9,5.5);put('E','M',9,24.3,1,0,10.6,5.5);
+ const z=m.lu/1.5;
+ put('4','P',7.1,17.1+.8*z,1,10,0);put('5','P',6.8,24.7+.3*z,1,10.7,0);put('3','P',7.9,10,1,11.2,0,8);
+ put('6','M',10,m.u6,1,5.9,0);put('7','M',9.5,m.u6+10,1,12.1,0);
+ const gh=t>6.4?`<g fill="none" stroke="#fff" stroke-width=".28" stroke-dasharray=".9 .7" opacity=".75"><path transform="translate(33.3,.9) scale(1,-1)" d="${shape('M',10,6.5,0).crown}"/><path transform="translate(${33.3-START[S.plane]},0)" d="${shape('M',11,6.5,0).crown}"/></g>`:'';
+ const L=x=>`x1="${x}" x2="${x}"`;
+ const lines=S.hide?'':`<g stroke="#35c4ba" stroke-width=".45"><line ${L(m.u6)} y1="-21" y2="1"/><line ${L(m.l6)} y1="0" y2="21"/></g>`;
+ const mob=innerWidth<700?2.6:1.9;
+ $('svg').setAttribute('viewBox','-7 -24.5 64 49');
+ $('svg').innerHTML=`<path d="M-200,-24.5H250V-6H57Q25,-3.6 -7,-6H-200Z" fill="#c9626d"/><path d="M-200,24.5H250V6H57Q25,4.6 -7,6H-200Z" fill="#c9626d"/>`
+  +lowUn.join('')+un.join('')+lowOut.join('')+out.join('')+gh+lines
+  +`<g fill="#fff" font-size="${mob}"><text x="-6" y="-21.5">Upper, front</text><text x="-6" y="23">Lower, front</text><text x="56" y="-21.5" text-anchor="end">Back</text></g>`;
+}
+function textMolars(){
+ const t=S.age,m=model(t),s=m.step;
+ $('ageOut').textContent=t.toFixed(1)+' years';$('gOut').textContent=S.grow;
+ const ev=t<5.7?['Primary dentition',m.sp?'Look for the primate spaces: mesial to the upper canine and distal to the lower canine.':'This arch has no spaces, so there is nothing for the first molar to close early.']
+ :t<7?(m.sp?['Early mesial shift','The lower first permanent molar erupts and pushes the primary molars forward, closing the primate space from behind.']:['No early shift','The first permanent molars erupt, but a closed arch has no primate space to use.'])
+ :t<8.6?['Incisor exchange','Permanent incisors replace the primary incisors. This completes the first transitional period.']
+ :t<9.7?['Inter-transitional period','A stable phase: permanent first molars and incisors, with primary canines and molars between them.']
+ :t<11?['Second transitional period','Canines and premolars start replacing the primary canines and molars.']
+ :t<12.15?['Late mesial shift','Once the second primary molars are lost, the first permanent molars move forward into the leeway space.']
+ :['Permanent dentition','The second molars erupt. Compare each first molar with its dashed starting position.'];
+ if($('evT').textContent!=ev[0]||$('evP').textContent!=ev[1]){$('evT').textContent=ev[0];$('evP').textContent=ev[1]}
+ const pre=t<6;
+ $('rel').textContent=pre?{flush:'Flush terminal plane',mesial:'Mesial step',distal:'Distal step'}[S.plane]:s<-1.5?'Class II':s<1.5?'End-on':s<3?'Approaching Class I':s<=5.5?'Class I':'Class III tendency';
+ $('relP').textContent=Math.abs(s)<.05?'Upper and lower molars are level.':`The lower molar is ${f(s)} mm ${s>0?'ahead of':'behind'} the level position.`;
+ const parts=[['k1','Primate space, early shift',m.early,'#e58a8f'],['k2','Leeway space, lower minus upper',m.ll-m.lu,'#f3d38a'],['k3','Mandibular growth',m.g,'#35c4ba']];
+ $('mbar').innerHTML=parts.map(p=>`<i class="${p[0]}" style="width:${cl(p[2]/5.5)*100}%">${p[2]>.6?f(p[2]):''}</i>`).join('');
+ $('mkey').innerHTML=parts.map(p=>`<span style="--c:${p[3]}">${p[1]}: ${f(p[2])} mm</span>`).join('');
+ $('ans').hidden=S.hide;$('hide').textContent=S.hide?'Reveal molar relation':'Hide answer for prediction';
+}
+
+/* ---- incisor liability, seen from the biting surface ---- */
+function drawInc(){
+ const lo=S.jaw=='lower',W=lo?[5.3,5.9]:[8.5,6.5],need=lo?6:7.6,paid=S.p1+S.p2+S.p3,sh=need-paid;
+ const tot=2*(W[0]+W[1]),R=(lo?17:22)+S.p3*.6,k=(tot-Math.max(sh,-3))/tot,cr=Math.max(0,sh);
+ const cw=lo?5.9:7,T=[];
+ for(const s of[-1,1]){
+  T.push([s*W[0]/2*k,W[0],'1',0,s*cr*5,0],[s*(W[0]+W[1]/2)*k,W[1],'2',-cr*.55,-s*cr*4,0]);
+  let a=(W[0]+W[1])*k;for(const [n,w] of[['C',cw],['D',7.6],['E',9.4]]){T.push([s*(a+w/2),w,n,0,0,1]);a+=w}
+ }
+ const pt=(a,r)=>[Math.sin(a)*r,-Math.cos(a)*r*1.05];
+ const body=T.sort((a,b)=>a[3]-b[3]).map(([q,w,n,d,rot,p])=>{const back=n=='D'||n=='E',a=cl(q/R,-1.45,1.45),extra=Math.abs(q)-1.45*R;let[x,y]=pt(a,R+d);if(extra>0)y+=extra;
+  const dp=back?w*.95:n=='C'?w*.9:w*.72;
+  return `<g transform="translate(${x},${y})"><rect transform="rotate(${a*57.3+rot})" x="${-w/2}" y="${-dp/2}" width="${w}" height="${dp}" rx="${dp*.38}" fill="${p?'#fff':'#f6dfa6'}" stroke="#4a1020" stroke-width=".35"/><text y="1" text-anchor="middle" font-size="3" fill="#2b0d15">${n}</text></g>`}).join('');
+ const h=lo?42:50,top=-(R*1.05+7);
+ $('svg').setAttribute('viewBox',`-34 ${top} 68 ${h}`);
+ $('svg').innerHTML=`<path d="M${-R-6},${top+h} V0 A${R+6},${R*1.05+5} 0 0 1 ${R+6},0 V${top+h} H${R-7} V0 A${R-7},${R-6} 0 0 0 ${-R+7},0 V${top+h}Z" fill="#c9626d"/>`+body;
+ for(const i of['p1','p2','p3'])$(i+'o').textContent=S[i];
+ $('lib').textContent=sh>0?`${f(sh)} mm still short`:sh<0?`${f(sh)} mm to spare`:'Exactly balanced';
+ $('libP').textContent=sh>2?'The incisors cannot line up yet.':sh>0?'Mild crowding remains. At 8 to 9 years this is often a normal, passing stage.':'The incisors have room to align.';
+ $('lbar').innerHTML=['p1','p2','p3'].map((i,j)=>`<i class="k${j+1}" style="width:${S[i]/Math.max(need,paid)*100}%">${S[i]||''}</i>`).join('');
+ $('need').textContent=`The full bar is the ${need} mm that ${S.jaw} incisors typically need.`;
+}
+
+/* ---- ugly duckling, seen from the front ---- */
+function drawDuck(){
+ const t=S.dage,c=ph(t,9,12.2),u=ph(t,10,12.3),res=Math.max(0,S.gap-2),g=S.gap+(res-S.gap)*u,b=[],un=[],lat=ph(t,7.6,8.4);
+ for(const s of[-1,1]){
+  const add=(arr,n,type,w,cx,y,rot,h,r,prim,op=1)=>arr.push(tooth({n,type,w,h,r,x:s*cx-w/2,y,rot:s*rot,up:1,prim,op}));
+  const cs=1-ph(t,11,11.25),x1=4.25+g/2,sl=res/2*u;
+  if(cs>0)add(b,'C','P',7,x1+16.6,7,0,7,8*(1-.9*cl((t-8.2)/2.8)),1,cs);
+  const ds=1-ph(t,9.9,10.15),e4=ph(t,10,10.7);
+  if(ds>0)add(b,'D','M',7.3,x1+23.9,7,0,6,7*(1-.9*cl((t-7)/2.9)),1,ds);
+  if(t>9)add(un,'4','P',7.1,26.45+sl+.8*(1-u),7-14*(1-e4),0,8,11*e4,0,.5+.5*e4);
+  add(un,'3','P',7.9,12.5+c**.6*(6.45+sl),7.6-19*(1-c),20-17*c,10,4+11*c,0,.65+.35*c);
+  add(b,'2','I',6.5,11.75+sl+(1-u)*(g/2+.9),7-2*(1-lat),-14+11*u,9,13,0);
+  add(b,'1','I',8.5,x1,8,-7+6*u,10.5,13,0);
+ }
+ $('svg').setAttribute('viewBox','-33 -24 66 36');
+ $('svg').innerHTML=`<path d="M-200,-24H200V-.5H33Q0,-6 -33,-.5H-200Z" fill="#c9626d"/>`+un.join('')+b.join('')+(g>.2?`<g stroke="#35c4ba" stroke-width=".4"><line x1="${-g/2}" x2="${-g/2}" y1="2" y2="10.5"/><line x1="${g/2}" x2="${g/2}" y1="2" y2="10.5"/></g>`:'');
+ $('dOut').textContent=t.toFixed(1)+' years';$('gapO').textContent=S.gap;
+ const ev=t<10?['Canines press on the lateral roots','The unerupted canines crowd the roots of the lateral incisors towards the midline, so the crowns flare outwards and a diastema appears.']:t<12.2?['Canines descend','As the canines move down, pressure passes from the roots towards the crowns. The incisors upright and the gap narrows.']:['Canines in place',res?'The canines are in, but this wide gap has not closed fully.':'The incisors are upright and the diastema has closed without treatment.'];
+ $('dT').textContent=ev[0];$('dP').textContent=ev[1];
+ $('gapNow').textContent=g<.1?'Diastema closed':`${f(g)} mm diastema`;
+ $('gapP').textContent=S.gap<=2?'A gap of 2 mm or less usually closes as the canines erupt, so observe.':'A gap over 2 mm is less likely to close fully by itself. Check for a mesiodens, missing or small laterals, and a low frenum.';
+}
+
+const cases=[
+ ['Age 8, 2 mm midline diastema','Lateral crowns flare outwards. Canine bulges can be felt high on both sides.',0,'This fits the ugly duckling stage. Review as the canines erupt, and avoid uprighting the laterals into the canine crowns.'],
+ ['Age 8½, lower incisors crowded by 2 mm','All primary canines and molars are present and healthy.',0,'Mild crowding can ease with intercanine growth. Review, and keep the primary molars healthy so the leeway space is not lost.'],
+ ['Age 7, lower second primary molar lost to caries','The first permanent molar is starting to tip forward.',1,'This is space loss, not a physiological late shift. The second premolar is years away, so assess for space maintenance or regaining.'],
+ ['Age 8, end-on molars','Pleasant profile, normal overjet and all primary molars present.',0,'End-on is common at this age. Leeway space and mandibular growth may still carry it to Class I, so monitor.'],
+ ['Age 9, one upper incisor in crossbite','The lower incisor opposite it is mobile, with gingival recession.',1,'Anterior crossbite does not correct itself reliably and is already causing damage. Correct it early if there is space.'],
+ ['Age 11, one upper canine cannot be felt','The canine on the other side has erupted.',1,'Asymmetry suggests an ectopic or impacted canine. Palpate again and take radiographs to locate it.']];
+function drawCases(){
+ $('cases').innerHTML=cases.map((c,i)=>{const a=S.cases[i];return `<div class="case"><h2>${c[0]}</h2><p>${c[1]}</p><div class="row">${['Leave and review','Treat or investigate'].map((l,j)=>`<button id="q${i}-${j}" data-q="${i}" data-a="${j}" aria-pressed="${a===j}">${l}</button>`).join('')}</div>${a==null?'':`<p role="status"><span class="ans">${a==c[2]?'Agreed.':'Reconsider.'}</span> ${c[3]}</p>`}</div>`}).join('');
+}
+
+const jumps=[[5,'Primary'],[6.6,'Early shift'],[8.6,'Incisors in'],[9.5,'Stable phase'],[11.6,'Late shift'],[13,'Permanent']];
+$('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-tab="${k}">${v}</button>`).join('');
+$('jumps').innerHTML=jumps.map(j=>`<button data-age="${j[0]}">${j[1]}</button>`).join('');
+const opts=(id,o)=>$(id).innerHTML=Object.entries(o).map(([k,v])=>`<button data-set="${id}" data-v="${k}">${v}</button>`).join('');
+opts('arch',{spaced:'Spaced',closed:'Closed'});opts('plane',{flush:'Flush',mesial:'Mesial step',distal:'Distal step'});opts('jaw',{lower:'Lower arch',upper:'Upper arch'});
+const ranges={age:'age',grow:'grow',p1:'p1',p2:'p2',p3:'p3',dage:'dage',gap:'gap'};
+function render(){
+ for(const k in tabs)$('s-'+k).hidden=k!=S.tab;
+ $('stage').hidden=S.tab=='cases';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==S.tab));
+ document.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.set]==b.dataset.v));
+ for(const i in ranges)if(+$(i).value!=S[i])$(i).value=S[i];
+ $('play').textContent=$('dplay').textContent=timer?'Pause':'Play';
+ if(S.tab=='molars'){drawMolars();textMolars()}else if(S.tab=='incisors')drawInc();else if(S.tab=='duckling')drawDuck();else drawCases();
+}
+function stop(){cancelAnimationFrame(timer);timer=0}
+function play(key,lo,hi){
+ if(timer){stop();return render()}
+ if(S[key]>=hi)S[key]=lo;let last=performance.now();
+ const step=n=>{S[key]=Math.min(hi,S[key]+(n-last)/1000*.55);last=n;timer=S[key]<hi?requestAnimationFrame(step):0;render()};
+ timer=requestAnimationFrame(step);render();
+}
+$('play').onclick=()=>play('age',5,13);$('dplay').onclick=()=>play('dage',8,13);
+$('hide').onclick=()=>{S.hide=!S.hide;render()};
+for(const i in ranges)$(i).addEventListener('input',e=>{if(i=='age'||i=='dage')stop();S[i]=+e.target.value;render()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab){stop();S.tab=d.tab;try{history.replaceState(null,'','#'+d.tab)}catch{}render()}
+ else if(d.age){stop();S.age=+d.age;render()}
+ else if(d.set){S[d.set]=d.v;render()}
+ else if(d.q){S.cases[d.q]=+d.a;const id=b.id;render();$(id).focus()}});
+const fromHash=()=>{const h=location.hash.slice(1);if(tabs[h]){stop();S.tab=h;render()}};
+addEventListener('hashchange',fromHash);addEventListener('resize',render);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const start=d=>{Object.assign(S,d||{});render();fromHash()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
