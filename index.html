@@ -92,7 +92,7 @@ footer.brand .in{padding-block:18px}footer p{flex-basis:100%;order:3;font-weight
 {
 const $=i=>document.getElementById(i),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const ph=(t,a,b)=>{const x=cl((t-a)/(b-a));return x*x*(3-2*x)};
-const S={tab:'molars',age:5,arch:'spaced',plane:'flush',grow:1,hide:false,jaw:'lower',p1:0,p2:0,p3:0,dage:8,gap:2,cases:{}};
+const S={tab:'molars',age:5,arch:'spaced',plane:'flush',grow:1,hide:true,jaw:'lower',p1:0,p2:0,p3:0,dage:8,gap:2,cases:{}};
 const tabs={molars:'Molar shifts',incisors:'Incisor liability',duckling:'Ugly duckling',cases:'Leave or treat'};
 const f=x=>String(Math.abs(Math.round(x*10)/10));
 let timer=0;
